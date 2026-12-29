@@ -32,7 +32,12 @@ internal class ApiClient(
       .connectTimeout(20, TimeUnit.SECONDS) // time to establish connection (default 10)
       .readTimeout(20, TimeUnit.SECONDS)    // time to wait for server response (default 10)
       .writeTimeout(20, TimeUnit.SECONDS)   // time to send request data (default 10)
-      .addInterceptor(interceptor)
+      .addInterceptor { chain ->
+        val request = chain.request()
+        // Nearby requests include the user's coordinates in their path.
+        if (request.url.encodedPath.contains("/paradas/")) chain.proceed(request)
+        else interceptor.intercept(chain)
+      }
       .build()
 
     val retrofit = Retrofit.Builder()
@@ -54,6 +59,10 @@ internal class ApiClient(
 
   fun getBusStopRemainingTimes(code: String) = callService {
     service.getBusStopRemainingTimes(code)
+  }
+
+  fun getNearbyStops(latitude: Double, longitude: Double) = callService {
+    service.getNearbyStops(latitude, longitude)
   }
 
   fun searchBusStop(request: BusStopRequest) = callService {

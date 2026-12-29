@@ -6,5 +6,6 @@ internal data class BusStopSearchEntity(
   val nombre: String,
   val zona: String?,
   val coordenadas: CoordinatesEntity,
-  val lineas: List<LineSearchEntity>
+  val lineas: List<LineSearchEntity>,
+  val distancia: Double? = null
 )

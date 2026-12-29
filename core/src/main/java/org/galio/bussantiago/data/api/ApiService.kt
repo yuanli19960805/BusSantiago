@@ -24,6 +24,14 @@ internal interface ApiService {
   fun getBusStopRemainingTimes(@Path("code") code: String): Call<BusStopRemainingTimesEntity>
 
   @Headers("Content-Type: application/json;charset=UTF-8")
+  @POST("paradas/{latitude}/{longitude}")
+  fun getNearbyStops(
+    @Path("latitude") latitude: Double,
+    @Path("longitude") longitude: Double,
+    @Body body: Map<String, String> = emptyMap()
+  ): Call<List<BusStopSearchEntity>>
+
+  @Headers("Content-Type: application/json;charset=UTF-8")
   @POST("paradas")
   fun searchBusStop(@Body body: BusStopRequest): Call<List<BusStopSearchEntity>>
 }

@@ -16,6 +16,9 @@
   <string name="retry">Reintentar</string>
   <string name="what_want_to_do">¿Que desea hacer?</string>
   <string name="search_bus_stop">Buscar parada</string>
+  <string name="nearby_error">No se pudieron consultar las paradas cercanas</string>
+  <string name="nearby_stops">Paradas cercanas</string>
+  <string name="nearby_distance">%1$d m</string>
   <string name="recent_stops">Recientes</string>
   <string name="remove_recent_stop">Eliminar %1$s del historial</string>
   <string name="clear_stop_history">Borrar historial de paradas</string>
@@ -29,14 +32,13 @@
     información relativa al transporte urbano de Santiago de Compostela. Esta aplicación no
     es oficial, por lo que no se puede ofrecer ningún tipo de garantía acerca de la información mostrada.</string>
   <string name="privacy_policy_user_data_label">Datos de usuario</string>
-  <string name="privacy_policy_user_data_description">Esta aplicación no almacena ni envía ningún tipo
-  de información personal relativa al usuario. En el dispositivo se guardan las paradas favoritas y las
+  <string name="privacy_policy_user_data_description">En el dispositivo se guardan las paradas favoritas y las
   diez últimas paradas consultadas. Puedes borrar el historial desde el buscador sin perder tus favoritas.</string>
   <string name="privacy_policy_permission_label">Permiso de ubicación</string>
-  <string name="privacy_policy_permission_description">El único permiso que se le requiere al
-  usuario es el de ubicación, con la finalidad de que el usuario pueda visualizar en el mapa
-  aquellas paradas que se encuentren más cerca de su posición. La aplicación podrá funcionar
-  perfectamente en caso de que el permiso no sea aceptado.</string>
+  <string name="privacy_policy_permission_description">Si das permiso, la aplicación puede centrar el mapa en
+  tu posición. Al abrir el buscador vacío, se envían las últimas coordenadas disponibles al servicio
+  de transporte para consultar paradas cercanas. No se guardan en el historial. Puedes usar la
+  aplicación sin dar permiso.</string>
   <string name="remove_search_text">Borrar texto de búsqueda</string>
   <string name="favorite_bus_stops">Paradas favoritas</string>
   <string name="center_my_position_in_map">Centrar mi posición en el mapa</string>

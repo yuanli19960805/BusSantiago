@@ -2,14 +2,17 @@ package org.galio.bussantiago.features.search
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import org.galio.bussantiago.R
 import org.galio.bussantiago.common.BaseViewModel
 import org.galio.bussantiago.common.Resource
 import org.galio.bussantiago.common.SingleLiveEvent
 import org.galio.bussantiago.common.mapper.BusStopUiMapper
 import org.galio.bussantiago.core.GetBusStopFavorites
+import org.galio.bussantiago.core.GetNearbyStops
 import org.galio.bussantiago.core.SearchAllBusStops
 import org.galio.bussantiago.core.StopSearchHistory
 import org.galio.bussantiago.core.model.BusStopSearch
+import org.galio.bussantiago.core.model.Coordinates
 import org.galio.bussantiago.executor.UseCaseExecutor
 import org.galio.bussantiago.framework.analytics.AnalyticsEvents
 import org.galio.bussantiago.framework.analytics.AnalyticsParams
@@ -23,7 +26,8 @@ class SearchViewModel(
   private val analyticsTracker: AnalyticsTracker,
   private val busStopUiMapper: BusStopUiMapper,
   private val getBusStopFavorites: GetBusStopFavorites,
-  private val history: StopSearchHistory
+  private val history: StopSearchHistory,
+  private val getNearbyStops: GetNearbyStops
 ) : BaseViewModel(executor) {
 
   private val _searchEvent = SingleLiveEvent<SearchEvent>()
@@ -31,6 +35,9 @@ class SearchViewModel(
   private val _suggestions = MutableLiveData<List<SearchSuggestion>>()
   private var emptySearchActive = false
   private var suggestionRequest = 0
+  private var nearbyRequest = 0
+  private var localRows = emptyList<SearchSuggestion>()
+  private var nearbyRows = emptyList<SearchSuggestion>()
   private val _navigationEvent = SingleLiveEvent<NavScreen>()
 
   val busStops: LiveData<Resource<List<BusStopSearch>>>
@@ -69,9 +76,34 @@ class SearchViewModel(
     emptySearchActive = active
     if (active) {
       refreshSuggestions()
+      requestNearbyLocation()
     } else {
+      localRows = emptyList()
+      nearbyRows = emptyList()
       _suggestions.value = emptyList()
     }
+  }
+
+  internal fun requestNearbyLocation() {
+    if (emptySearchActive) _searchEvent.value = SearchEvent.RequestNearbyLocation(++nearbyRequest)
+  }
+
+  internal fun onLocationAvailable(request: Int, center: Coordinates) {
+    if (!emptySearchActive || request != nearbyRequest) return
+    val stops = _busStops.value?.getOrNull() ?: return
+    executor(
+      useCase = { getNearbyStops(center, stops) },
+      onError = {
+        if (emptySearchActive && request == nearbyRequest) _searchEvent.value = SearchEvent.NearbyError
+      },
+      onSuccess = { nearby ->
+        if (emptySearchActive && request == nearbyRequest && nearby.isNotEmpty()) {
+          nearbyRows = listOf(SearchSuggestion.Section(R.string.nearby_stops)) +
+            nearby.map { SearchSuggestion.Nearby(it) }
+          _suggestions.value = localRows + nearbyRows
+        }
+      }
+    )
   }
 
   private fun refreshSuggestions() {
@@ -88,7 +120,10 @@ class SearchViewModel(
         )
       },
       onSuccess = {
-        if (emptySearchActive && request == suggestionRequest) _suggestions.value = it
+        if (emptySearchActive && request == suggestionRequest) {
+          localRows = it
+          _suggestions.value = localRows + nearbyRows
+        }
       }
     )
   }

@@ -1,6 +1,7 @@
 package org.galio.bussantiago.common.model
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import androidx.appcompat.view.ContextThemeWrapper
@@ -16,7 +17,8 @@ class SynopticView(
 
   fun render(synopticModel: SynopticModel) {
     val synopticBackground = this.background as GradientDrawable
-    synopticBackground.setColor(synopticModel.style.toColorInt())
+    val color = runCatching { synopticModel.style.toColorInt() }.getOrDefault(Color.DKGRAY)
+    synopticBackground.setColor(color)
     this.text = synopticModel.getSynopticFormatted()
   }
 }

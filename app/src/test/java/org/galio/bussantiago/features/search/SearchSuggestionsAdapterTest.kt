@@ -6,6 +6,9 @@ import android.widget.FrameLayout
 import org.galio.bussantiago.R
 import org.galio.bussantiago.core.model.BusStopSearch
 import org.galio.bussantiago.core.model.Coordinates
+import org.galio.bussantiago.core.model.LineSearch
+import org.galio.bussantiago.core.model.NearbyStop
+import org.galio.bussantiago.databinding.SearchNearbyItemBinding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -56,5 +59,35 @@ class SearchSuggestionsAdapterTest {
     adapter.onBindViewHolder(clearButton, 2)
     clearButton.itemView.performClick()
     assertEquals(true, cleared)
+  }
+
+  @Test
+  fun `nearby rows retain the stop action and clear old badges and zone when recycled`() {
+    val context = RuntimeEnvironment.getApplication()
+    context.setTheme(R.style.AppTheme)
+    val parent = FrameLayout(context)
+    val lines = listOf(LineSearch("L6", "#d73983"), LineSearch("P1", "#226499"))
+    val first = BusStopSearch(1, "1", "Parque", "Centro", Coordinates(0.0, 0.0), lines)
+    val next = first.copy(code = "2", id = 2, zone = null, lines = listOf(LineSearch("L1", "invalid")))
+    var chosen: BusStopSearch? = null
+    val adapter = SearchSuggestionsAdapter(
+      listOf(
+        SearchSuggestion.Nearby(NearbyStop(first, 40.2)),
+        SearchSuggestion.Nearby(NearbyStop(next, 150.0))
+      ),
+      { chosen = it }, {}, {}
+    )
+    val row = adapter.onCreateViewHolder(parent, adapter.getItemViewType(0))
+    adapter.onBindViewHolder(row, 0)
+    val binding = SearchNearbyItemBinding.bind(row.itemView)
+    assertEquals("Centro", binding.nearbyZone.text)
+    assertEquals(context.getString(R.string.nearby_distance, 40), binding.nearbyDistance.text)
+    assertEquals(2, binding.nearbyFlow.referencedIds.size)
+
+    adapter.onBindViewHolder(row, 1)
+    assertEquals(View.GONE, binding.nearbyZone.visibility)
+    assertEquals(1, binding.nearbyFlow.referencedIds.size)
+    row.itemView.performClick()
+    assertEquals(next, chosen)
   }
 }

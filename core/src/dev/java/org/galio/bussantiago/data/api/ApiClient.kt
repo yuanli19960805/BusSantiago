@@ -24,6 +24,10 @@ internal class ApiClient(
   fun getBusStopRemainingTimes(code: String): Result<BusStopRemainingTimesEntity> =
     readJsonAsset("remaining_times.json")
 
+  // Dev uses the existing local stops fixture to calculate distances without a location service.
+  fun getNearbyStops(latitude: Double, longitude: Double): Result<List<BusStopSearchEntity>> =
+    Result.failure(UnsupportedOperationException("Use local stops in development"))
+
   fun searchBusStop(request: BusStopRequest): Result<List<BusStopSearchEntity>> =
     readJsonAsset("bus_stop_search.json")
 

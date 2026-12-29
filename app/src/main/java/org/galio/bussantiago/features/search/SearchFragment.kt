@@ -2,6 +2,7 @@ package org.galio.bussantiago.features.search
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.TextUtils
@@ -39,6 +40,7 @@ import org.galio.bussantiago.common.initActionBar
 import org.galio.bussantiago.common.moveToLatLng
 import org.galio.bussantiago.common.showKeyboard
 import org.galio.bussantiago.core.model.BusStopSearch
+import org.galio.bussantiago.core.model.Coordinates
 import org.galio.bussantiago.databinding.SearchFragmentBinding
 import org.galio.bussantiago.navigation.Navigator
 import org.koin.android.ext.android.inject
@@ -57,7 +59,7 @@ class SearchFragment : Fragment() {
 
   private var mapView: MapView? = null
   private var googleMap: GoogleMap? = null
-  private lateinit var requestPermissionLauncher: ActivityResultLauncher<String>
+  private lateinit var requestPermissionLauncher: ActivityResultLauncher<Array<String>>
   private lateinit var fusedLocationClient: FusedLocationProviderClient
 
   private val busStopMarkers = mutableMapOf<Int, Marker>()
@@ -84,8 +86,11 @@ class SearchFragment : Fragment() {
     )
 
     requestPermissionLauncher =
-      registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-        if (isGranted) enableMyLocation()
+      registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (_binding != null && requireContext().hasSearchLocationPermission()) {
+          enableMyLocation()
+          viewModel.requestNearbyLocation()
+        }
       }
 
     fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
@@ -117,6 +122,11 @@ class SearchFragment : Fragment() {
     viewModel.searchEvent.observe(viewLifecycleOwner) { event ->
       when (event) {
         SearchEvent.ClearSearchText -> clearSearchText()
+        is SearchEvent.RequestNearbyLocation -> lastLocation {
+          viewModel.onLocationAvailable(event.request, it)
+        }
+        SearchEvent.NearbyError ->
+          Toast.makeText(requireContext(), R.string.nearby_error, Toast.LENGTH_SHORT).show()
         SearchEvent.HistoryError ->
           Toast.makeText(requireContext(), R.string.search_history_error, Toast.LENGTH_SHORT).show()
         is SearchEvent.ShowMapInfoWindow -> showMapInfoWindow(event.busStopSearch)
@@ -172,14 +182,12 @@ class SearchFragment : Fragment() {
   }
 
   private fun checkForLocationPermission() {
-    if (ContextCompat.checkSelfPermission(
-        requireContext(),
-        Manifest.permission.ACCESS_FINE_LOCATION
-      ) == PackageManager.PERMISSION_GRANTED
-    ) {
+    if (requireContext().hasSearchLocationPermission()) {
       enableMyLocation()
     } else {
-      requestPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+      requestPermissionLauncher.launch(
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+      )
     }
   }
 
@@ -193,20 +201,26 @@ class SearchFragment : Fragment() {
     centerInMyLocation()
   }
 
-  @SuppressLint("MissingPermission")
   private fun centerInMyLocation() {
-    val locationResult = fusedLocationClient.lastLocation
-    locationResult.addOnCompleteListener(requireActivity()) { task ->
-      if (task.isSuccessful) {
-        // Set the map's camera position to the current location of the device.
-        val lastKnownLocation = task.result
-        if (lastKnownLocation != null) {
-          googleMap?.animateToLatLng(
-            latLng = LatLng(lastKnownLocation.latitude, lastKnownLocation.longitude),
-            zoom = MAP_ZOOM
-          )
+    lastLocation {
+      googleMap?.animateToLatLng(LatLng(it.latitude, it.longitude), MAP_ZOOM)
+    }
+  }
+
+  @SuppressLint("MissingPermission")
+  private fun lastLocation(onAvailable: (Coordinates) -> Unit) {
+    if (!requireContext().hasSearchLocationPermission()) return
+    val owner = viewLifecycleOwner
+    try {
+      fusedLocationClient.lastLocation.addOnSuccessListener(requireActivity()) { location ->
+        if (location != null && viewLifecycleOwnerLiveData.value === owner &&
+          requireContext().hasSearchLocationPermission()
+        ) {
+          onAvailable(Coordinates(location.latitude, location.longitude))
         }
       }
+    } catch (_: SecurityException) {
+      // Permission may be revoked between checking and asking Play services.
     }
   }
 
@@ -238,10 +252,12 @@ class SearchFragment : Fragment() {
     viewModel.suggestions.observe(viewLifecycleOwner) { rows ->
       binding.myLocationFAB.isVisible = rows.isEmpty() && googleMap?.isMyLocationEnabled == true
       binding.searchSuggestionsRecyclerView.run {
+        val scrollState = if (isVisible) layoutManager?.onSaveInstanceState() else null
         isVisible = rows.isNotEmpty()
         adapter = if (rows.isEmpty()) null else SearchSuggestionsAdapter(
           rows, ::openSuggestion, viewModel::removeRecent, viewModel::clearHistory
         )
+        if (isVisible && scrollState != null) layoutManager?.onRestoreInstanceState(scrollState)
       }
     }
   }
@@ -299,7 +315,9 @@ class SearchFragment : Fragment() {
       searchTextView.setText(truncatedText, false)
     }
 
-    googleMap?.animateToLatLng(
+    // Cached stops can be usable before the map is ready.
+    val map = googleMap ?: return viewModel.onMarkerCentered(busStopSearch)
+    map.animateToLatLng(
       latLng = LatLng(busStopSearch.coordinates.latitude, busStopSearch.coordinates.longitude),
       zoom = MAP_ZOOM
     ) {
@@ -369,3 +387,9 @@ class SearchFragment : Fragment() {
     _binding = null
   }
 }
+
+internal fun Context.hasSearchLocationPermission() =
+  ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+    PackageManager.PERMISSION_GRANTED ||
+    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+    PackageManager.PERMISSION_GRANTED

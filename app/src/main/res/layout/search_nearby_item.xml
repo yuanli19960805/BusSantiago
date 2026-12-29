@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:paddingHorizontal="@dimen/default_padding"
+  android:paddingVertical="@dimen/small_padding"
+  android:background="?attr/selectableItemBackground">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <TextView
+      android:id="@+id/nearbyStopName"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:textColor="?android:attr/textColorPrimary"
+      android:textSize="@dimen/small_text_size" />
+
+    <TextView
+      android:id="@+id/nearbyDistance"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/small_margin"
+      android:textColor="?android:attr/textColorPrimary"
+      android:textSize="@dimen/small_text_size"
+      android:textStyle="bold" />
+
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/nearbyZone"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textColor="?android:attr/textColorSecondary"
+    android:textSize="@dimen/extra_small_text_size" />
+
+  <androidx.constraintlayout.widget.ConstraintLayout
+    android:id="@+id/nearbyLines"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/small_margin">
+
+    <androidx.constraintlayout.helper.widget.Flow
+      android:id="@+id/nearbyFlow"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      app:flow_wrapMode="chain"
+      app:flow_horizontalStyle="packed"
+      app:flow_horizontalBias="0"
+      app:flow_horizontalGap="@dimen/small_margin"
+      app:flow_verticalGap="@dimen/extra_small_padding"
+      app:layout_constraintTop_toTopOf="parent" />
+
+  </androidx.constraintlayout.widget.ConstraintLayout>
+
+</LinearLayout>

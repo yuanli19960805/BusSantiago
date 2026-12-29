@@ -4,10 +4,12 @@ import androidx.annotation.StringRes
 import org.galio.bussantiago.R
 import org.galio.bussantiago.core.model.BusStopFavorite
 import org.galio.bussantiago.core.model.BusStopSearch
+import org.galio.bussantiago.core.model.NearbyStop
 
 internal sealed interface SearchSuggestion {
   data class Section(@StringRes val title: Int) : SearchSuggestion
   data class Stop(val stop: BusStopSearch, val recent: Boolean = false) : SearchSuggestion
+  data class Nearby(val nearbyStop: NearbyStop) : SearchSuggestion
   data object ClearHistory : SearchSuggestion
 }
 

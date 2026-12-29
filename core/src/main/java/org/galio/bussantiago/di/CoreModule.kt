@@ -8,6 +8,7 @@ import org.galio.bussantiago.core.GetLineDetails
 import org.galio.bussantiago.core.GetLineIncidences
 import org.galio.bussantiago.core.GetLineInformation
 import org.galio.bussantiago.core.GetLines
+import org.galio.bussantiago.core.GetNearbyStops
 import org.galio.bussantiago.core.RemoveBusStopFavorite
 import org.galio.bussantiago.core.SearchAllBusStops
 import org.galio.bussantiago.core.StopSearchHistory
@@ -46,6 +47,7 @@ import org.galio.bussantiago.domain.GetLineDetailsImpl
 import org.galio.bussantiago.domain.GetLineIncidencesImpl
 import org.galio.bussantiago.domain.GetLineInformationImpl
 import org.galio.bussantiago.domain.GetLinesImpl
+import org.galio.bussantiago.domain.GetNearbyStopsImpl
 import org.galio.bussantiago.domain.RemoveBusStopFavoriteImpl
 import org.galio.bussantiago.domain.SearchAllBusStopsImpl
 import org.galio.bussantiago.domain.ValidateIfBusStopIsFavoriteImpl
@@ -148,6 +150,9 @@ val coreModule = module {
   }
   factory<GetLineDetails> {
     GetLineDetailsImpl(lineDetailsRepository = get())
+  }
+  factory<GetNearbyStops> {
+    GetNearbyStopsImpl(searchBusStopRepository = get())
   }
   factory<SearchAllBusStops> {
     SearchAllBusStopsImpl(searchBusStopRepository = get())

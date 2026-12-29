@@ -3,8 +3,11 @@ package org.galio.bussantiago.data.repository
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import org.galio.bussantiago.core.model.BusStopSearch
+import org.galio.bussantiago.core.model.Coordinates
+import org.galio.bussantiago.core.model.NearbyStop
 import org.galio.bussantiago.data.api.ApiClient
 import org.galio.bussantiago.data.entity.BusStopRequest
+import org.galio.bussantiago.data.exception.ServiceException
 import org.galio.bussantiago.data.local.room.BusStopDao
 import org.galio.bussantiago.data.mapper.BusStopRoomMapper
 import org.galio.bussantiago.data.mapper.BusStopSearchMapper
@@ -16,6 +19,15 @@ internal class SearchBusStopRepository(
   private val busStopDao: BusStopDao,
   private val sharedPreferences: SharedPreferences
 ) {
+
+  fun getNearbyStops(center: Coordinates): Result<List<NearbyStop>> = try {
+    apiClient.getNearbyStops(center.latitude, center.longitude).map { entities ->
+      entities.map { NearbyStop(mapper.toDomain(it), requireNotNull(it.distancia)) }
+    }
+  } catch (_: Exception) {
+    // A malformed response can still be served from the map's stops.
+    Result.failure(ServiceException())
+  }
 
   fun searchAllBusStops(): Result<List<BusStopSearch>> {
     val localStops = busStopDao.getAll()

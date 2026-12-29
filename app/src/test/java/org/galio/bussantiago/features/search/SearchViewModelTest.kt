@@ -7,11 +7,13 @@ import org.galio.bussantiago.common.Resource
 import org.galio.bussantiago.common.mapper.BusStopUiMapper
 import org.galio.bussantiago.common.model.BusStopUiModel
 import org.galio.bussantiago.core.GetBusStopFavorites
+import org.galio.bussantiago.core.GetNearbyStops
 import org.galio.bussantiago.core.SearchAllBusStops
 import org.galio.bussantiago.core.StopSearchHistory
 import org.galio.bussantiago.core.model.BusStopFavorite
 import org.galio.bussantiago.core.model.BusStopSearch
 import org.galio.bussantiago.core.model.Coordinates
+import org.galio.bussantiago.core.model.NearbyStop
 import org.galio.bussantiago.framework.analytics.AnalyticsEvents
 import org.galio.bussantiago.framework.analytics.AnalyticsParams
 import org.galio.bussantiago.framework.analytics.AnalyticsTracker
@@ -27,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
 import org.mockito.BDDMockito.verify
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 class SearchViewModelTest {
@@ -38,6 +41,7 @@ class SearchViewModelTest {
   private val searchAllBusStops = mock<SearchAllBusStops>()
   private val favorites = mock<GetBusStopFavorites>()
   private val history = mock<StopSearchHistory>()
+  private val nearby = mock<GetNearbyStops>()
   private val analyticsTracker = mock<AnalyticsTracker>()
   private val busStopUiMapper = mock<BusStopUiMapper>()
   private val busStopsObserver = mock<Observer<Resource<List<BusStopSearch>>>>()
@@ -45,7 +49,7 @@ class SearchViewModelTest {
   private val navEventObserver = mock<Observer<NavScreen>>()
 
   private val searchViewModel = SearchViewModel(
-    executor, searchAllBusStops, analyticsTracker, busStopUiMapper, favorites, history
+    executor, searchAllBusStops, analyticsTracker, busStopUiMapper, favorites, history, nearby
   )
 
   @Before
@@ -235,6 +239,91 @@ class SearchViewModelTest {
     searchViewModel.onSuggestionItemClicked(stop)
 
     verify(searchEventObserver).onChanged(SearchEvent.ShowMapInfoWindow(stop))
+  }
+
+  @Test
+  fun `with no location callback only local rows are shown and no network request is made`() {
+    val stops = listOf(stop("53"))
+    whenever(searchAllBusStops()).thenSuccess(stops)
+    whenever(history.recentCodes()).thenSuccess(listOf("53"))
+    whenever(favorites()).thenSuccess(emptyList())
+    searchViewModel.loadBusStops()
+
+    searchViewModel.onEmptySearchChanged(true)
+
+    verifyNoInteractions(nearby)
+    assertEquals(
+      listOf(
+        SearchSuggestion.Section(R.string.recent_stops),
+        SearchSuggestion.Stop(stops.first(), recent = true),
+        SearchSuggestion.ClearHistory
+      ),
+      searchViewModel.suggestions.value
+    )
+  }
+
+  @Test
+  fun `nearby results follow local rows and survive clearing recent history`() {
+    val center = Coordinates(0.0, 0.0)
+    val stops = listOf(stop("8"), stop("9"), stop("53"))
+    val match = NearbyStop(stops.first(), 75.0)
+    whenever(searchAllBusStops()).thenSuccess(stops)
+    whenever(history.recentCodes()).thenSuccess(listOf("53"))
+    whenever(favorites()).thenSuccess(listOf(BusStopFavorite("9", "Parque")))
+    whenever(nearby(center, stops)).thenSuccess(listOf(match))
+    whenever(history.clear()).thenSuccess(Unit)
+    searchViewModel.loadBusStops()
+    searchViewModel.onEmptySearchChanged(true)
+
+    val request = searchViewModel.searchEvent.value as SearchEvent.RequestNearbyLocation
+    searchViewModel.onLocationAvailable(request.request, center)
+
+    val sections = searchViewModel.suggestions.value.orEmpty().filterIsInstance<SearchSuggestion.Section>()
+    assertEquals(
+      listOf(R.string.favorites, R.string.recent_stops, R.string.nearby_stops),
+      sections.map { it.title }
+    )
+    whenever(history.recentCodes()).thenSuccess(emptyList())
+    searchViewModel.clearHistory()
+    assertEquals(SearchSuggestion.Nearby(match), searchViewModel.suggestions.value?.last())
+    verify(nearby).invoke(center, stops)
+  }
+
+  @Test
+  fun `late location callbacks cannot submit coordinates after typing or reopening search`() {
+    val stops = listOf(stop("53"))
+    whenever(searchAllBusStops()).thenSuccess(stops)
+    whenever(history.recentCodes()).thenSuccess(emptyList())
+    whenever(favorites()).thenSuccess(emptyList())
+    searchViewModel.loadBusStops()
+    searchViewModel.onEmptySearchChanged(true)
+    val previous = searchViewModel.searchEvent.value as SearchEvent.RequestNearbyLocation
+
+    searchViewModel.onEmptySearchChanged(false)
+    searchViewModel.onLocationAvailable(previous.request, Coordinates(0.0, 0.0))
+    searchViewModel.onEmptySearchChanged(true)
+    searchViewModel.onLocationAvailable(previous.request, Coordinates(0.0, 0.0))
+
+    verifyNoInteractions(nearby)
+    assertEquals(emptyList<SearchSuggestion>(), searchViewModel.suggestions.value)
+  }
+
+  @Test
+  fun `nearby errors leave favorites available`() {
+    val center = Coordinates(0.0, 0.0)
+    val stops = listOf(stop("8"))
+    whenever(searchAllBusStops()).thenSuccess(stops)
+    whenever(history.recentCodes()).thenSuccess(emptyList())
+    whenever(favorites()).thenSuccess(listOf(BusStopFavorite("8", "Parque")))
+    whenever(nearby(center, stops)).thenFailure(Exception())
+    searchViewModel.loadBusStops()
+    searchViewModel.onEmptySearchChanged(true)
+
+    val request = searchViewModel.searchEvent.value as SearchEvent.RequestNearbyLocation
+    searchViewModel.onLocationAvailable(request.request, center)
+
+    verify(searchEventObserver).onChanged(SearchEvent.NearbyError)
+    assertEquals(SearchSuggestion.Stop(stops.first()), searchViewModel.suggestions.value?.last())
   }
 
   private fun stop(code: String) =
