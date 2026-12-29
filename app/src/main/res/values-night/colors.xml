@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="favorite_icon">@android:color/black</color>
+  <color name="panel_background">#282B30</color>
+  <color name="tap_element">#66717B</color>
+  <color name="last_updated_bg">#25282C</color>
+  <color name="last_updated_text">#C5CBD2</color>
+  <color name="about_info_background">#23262B</color>
+  <color name="about_info_border">#454950</color>
+</resources>

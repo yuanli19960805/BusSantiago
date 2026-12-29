@@ -2,11 +2,12 @@
 
   <style name="AppTheme" parent="BaseTheme"/>
 
-  <style name="BaseTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+  <style name="BaseTheme" parent="Theme.AppCompat.DayNight.DarkActionBar">
     <!-- Customize your theme here. -->
     <item name="colorPrimary">@color/colorPrimary</item>
     <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
     <item name="colorAccent">@color/colorAccent</item>
+    <item name="bottomSheetDialogTheme">@style/BottomSheetDialogStyle</item>
 
     <!-- Apply to all dialogs the same opacity level of the parent shadow behind dialog -->
     <item name="android:backgroundDimAmount">@dimen/dim_amount</item>
@@ -19,6 +20,8 @@
     <item name="android:background">@drawable/line_background</item>
     <item name="android:textStyle">bold</item>
   </style>
+
+  <style name="BottomSheetDialogStyle" parent="Theme.Design.Light.BottomSheetDialog" />
 
   <style name="FullScreenDialogStyle" parent="AppTheme">
     <item name="android:windowNoTitle">true</item>

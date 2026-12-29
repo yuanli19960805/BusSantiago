@@ -6,7 +6,7 @@
   android:orientation="horizontal"
   android:padding="@dimen/small_padding"
   android:gravity="center_vertical"
-  android:background="@android:color/white"
+  android:background="@color/widget_background"
   tools:context="TimesViewsFactory">
 
   <FrameLayout
@@ -40,7 +40,7 @@
     android:lines="1"
     android:ellipsize="end"
     android:layout_marginStart="12dp"
-    android:textColor="@android:color/tab_indicator_text"
+    android:textColor="@color/widget_arrival_text"
     tools:text="5 min"
     tools:ignore="SpUsage" />
 

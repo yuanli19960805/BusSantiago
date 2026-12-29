@@ -88,7 +88,7 @@
         android:layout_height="wrap_content"
         android:id="@+id/hourSync_textview"
         android:textSize="13dp"
-        android:textColor="#ff5a595b"
+        android:textColor="@color/widget_label_text"
         android:gravity="center"
         android:paddingBottom="5dp"
         tools:ignore="SpUsage"
@@ -101,7 +101,7 @@
   <FrameLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white">
+    android:background="@color/widget_background">
 
     <ListView
       android:id="@+id/times_listview"
@@ -115,7 +115,7 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_gravity="center"
-      android:textColor="#ff5a595b"
+      android:textColor="@color/widget_label_text"
       android:gravity="center"
       android:textSize="13dp"
       android:text="@string/no_information"

@@ -19,6 +19,7 @@ import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
 import org.galio.bussantiago.common.getParcelableArgument
 import org.galio.bussantiago.common.handleException
+import org.galio.bussantiago.common.setMapStyleForTheme
 import org.galio.bussantiago.features.stops.BusStopsArgs
 import org.galio.bussantiago.navigation.Navigator
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -75,6 +76,7 @@ class BusStopsMapFragment : SupportMapFragment(), OnMapReadyCallback {
 
   override fun onMapReady(googleMap: GoogleMap) {
     mGoogleMap = googleMap
+    googleMap.setMapStyleForTheme(requireContext())
     enableMyLocation()
     mGoogleMap?.setOnInfoWindowClickListener { marker ->
       viewModel.onInfoWindowClick(marker.title, marker.snippet)

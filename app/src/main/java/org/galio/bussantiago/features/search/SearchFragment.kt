@@ -34,6 +34,7 @@ import org.galio.bussantiago.common.handleException
 import org.galio.bussantiago.common.hideKeyboard
 import org.galio.bussantiago.common.initActionBar
 import org.galio.bussantiago.common.moveToLatLng
+import org.galio.bussantiago.common.setMapStyleForTheme
 import org.galio.bussantiago.common.showKeyboard
 import org.galio.bussantiago.core.model.BusStopSearch
 import org.galio.bussantiago.databinding.SearchFragmentBinding
@@ -144,6 +145,7 @@ class SearchFragment : Fragment() {
   private fun setUpMap(map: GoogleMap) {
     googleMap = map
     googleMap?.run {
+      setMapStyleForTheme(requireContext())
       disableMapButtons()
       // We set the camera first in the default location
       moveToLatLng(defaultLocation, MAP_ZOOM)

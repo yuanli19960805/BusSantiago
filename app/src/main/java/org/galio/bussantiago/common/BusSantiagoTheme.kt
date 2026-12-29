@@ -1,7 +1,9 @@
 package org.galio.bussantiago.common
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
+import androidx.compose.material.darkColors
 import androidx.compose.material.lightColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -34,9 +36,16 @@ private val LightColorPalette = lightColors(
   onError = Color.White
 )
 
+private val DarkColorPalette = darkColors(
+  primary = Color(0xFF81D4FA),
+  primaryVariant = Color(0xFF005E86),
+  secondary = Color(0xFFFF997A)
+)
+
 @Composable
 fun BusSantiagoTheme(content: @Composable () -> Unit) {
-  MaterialTheme(colors = LightColorPalette) {
+  val colors = if (isSystemInDarkTheme()) DarkColorPalette else LightColorPalette
+  MaterialTheme(colors = colors) {
     Surface {
       content()
     }
