@@ -9,6 +9,7 @@ import org.galio.bussantiago.core.GetLineIncidences
 import org.galio.bussantiago.core.GetLineInformation
 import org.galio.bussantiago.core.GetLines
 import org.galio.bussantiago.core.GetNearbyStops
+import org.galio.bussantiago.core.Places
 import org.galio.bussantiago.core.RemoveBusStopFavorite
 import org.galio.bussantiago.core.SearchAllBusStops
 import org.galio.bussantiago.core.StopSearchHistory
@@ -38,6 +39,7 @@ import org.galio.bussantiago.data.repository.BusStopFavoriteRepository
 import org.galio.bussantiago.data.repository.BusStopRemainingTimesRepository
 import org.galio.bussantiago.data.repository.LineDetailsRepository
 import org.galio.bussantiago.data.repository.LineRepository
+import org.galio.bussantiago.data.repository.PlaceRepository
 import org.galio.bussantiago.data.repository.SearchBusStopRepository
 import org.galio.bussantiago.domain.AddBusStopFavoriteImpl
 import org.galio.bussantiago.domain.GetBusStopFavoritesImpl
@@ -95,7 +97,9 @@ val coreModule = module {
       androidContext(),
       BusSantiagoDatabase::class.java,
       DATABASE_NAME
-    ).addMigrations(BusSantiagoDatabase.MIGRATION_1_2).build()
+    ).addMigrations(
+      BusSantiagoDatabase.MIGRATION_1_2, BusSantiagoDatabase.MIGRATION_2_3
+    ).build()
   }
   single<StopSearchHistory> { RoomStopSearchHistory(get<BusSantiagoDatabase>().recentStopDao()) }
   single { get<BusSantiagoDatabase>().busStopDao() }
@@ -110,6 +114,7 @@ val coreModule = module {
   }
 
   // Repositories
+  single<Places> { PlaceRepository(get(), get<BusSantiagoDatabase>().placeDao()) }
   single {
     LineRepository(apiClient = get(), mapper = get(), roomMapper = get(), cache = get(), lineDao = get())
   }

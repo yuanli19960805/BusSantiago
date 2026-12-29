@@ -8,6 +8,8 @@ import org.galio.bussantiago.data.entity.BusStopRemainingTimesEntity
 import org.galio.bussantiago.data.entity.BusStopSearchEntity
 import org.galio.bussantiago.data.entity.LineDetailsEntity
 import org.galio.bussantiago.data.entity.LineEntity
+import org.galio.bussantiago.data.entity.PlaceResponse
+import org.galio.bussantiago.data.exception.ServiceException
 import java.io.InputStreamReader
 
 internal class ApiClient(
@@ -16,6 +18,10 @@ internal class ApiClient(
 ) {
 
   private val gson = Gson()
+
+  fun getPlaces(): Result<List<PlaceResponse>> = readJsonAsset("places.json")
+
+  fun getPlaceImage(imageId: String): Result<ByteArray> = Result.failure(ServiceException())
 
   fun getLines(): Result<List<LineEntity>> = readJsonAsset("lines.json")
 

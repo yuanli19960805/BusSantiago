@@ -17,6 +17,13 @@
   <string name="what_want_to_do">¿Que desea hacer?</string>
   <string name="search_bus_stop">Buscar parada</string>
   <string name="nearby_error">No se pudieron consultar las paradas cercanas</string>
+  <string name="places">Lugares</string>
+  <string name="loading_places">Cargando lugares…</string>
+  <string name="places_error">No se pudieron cargar los lugares</string>
+  <string name="no_places">No hay lugares disponibles</string>
+  <string name="stops_near_place">Paradas cerca de aquí</string>
+  <string name="finding_stops">Buscando paradas…</string>
+  <string name="no_nearby_stops">No hay paradas cercanas</string>
   <string name="nearby_stops">Paradas cercanas</string>
   <string name="nearby_distance">%1$d m</string>
   <string name="recent_stops">Recientes</string>

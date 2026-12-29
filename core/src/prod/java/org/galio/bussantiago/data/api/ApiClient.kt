@@ -16,6 +16,8 @@ import java.util.concurrent.TimeUnit
 
 private const val BASE_URL = "https://app.tussa.org/tussa/api/"
 
+private const val MAX_IMAGE_BYTES = 4L * 1024 * 1024
+
 internal class ApiClient(
   private val context: Context,
   baseEndpoint: String = BASE_URL
@@ -34,9 +36,19 @@ internal class ApiClient(
       .writeTimeout(20, TimeUnit.SECONDS)   // time to send request data (default 10)
       .addInterceptor { chain ->
         val request = chain.request()
-        // Nearby requests include the user's coordinates in their path.
-        if (request.url.encodedPath.contains("/paradas/")) chain.proceed(request)
-        else interceptor.intercept(chain)
+        // Avoid logging coordinates or buffering streaming images in the body logger.
+        val path = request.url.encodedPath
+        when {
+          "/paradas/" in path -> chain.proceed(request)
+          "/imagenes/" in path -> chain.proceed(request).also {
+            // Retrofit would otherwise buffer the entire error body.
+            if (!it.isSuccessful) {
+              it.close()
+              throw IOException("Image unavailable")
+            }
+          }
+          else -> interceptor.intercept(chain)
+        }
       }
       .build()
 
@@ -48,6 +60,19 @@ internal class ApiClient(
 
     service = retrofit.create(ApiService::class.java)
   }
+
+  fun getPlaces() = callService { service.getPlaces() }
+
+  fun getPlaceImage(imageId: String): Result<ByteArray> =
+    callService { service.getPlaceImage(imageId) }.mapCatching { response ->
+      response.use {
+        val source = it.source()
+        if (it.contentLength() > MAX_IMAGE_BYTES || source.request(MAX_IMAGE_BYTES + 1)) {
+          throw ServiceException()
+        }
+        source.readByteArray()
+      }
+    }
 
   fun getLines() = callService {
     service.getLines()

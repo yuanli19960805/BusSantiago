@@ -65,7 +65,7 @@ class RecentStopDaoTest {
     }
 
     fun openDatabase() = Room.databaseBuilder(context, BusSantiagoDatabase::class.java, name)
-      .addMigrations(BusSantiagoDatabase.MIGRATION_1_2)
+      .addMigrations(BusSantiagoDatabase.MIGRATION_1_2, BusSantiagoDatabase.MIGRATION_2_3)
       .allowMainThreadQueries()
       .build()
 

@@ -41,6 +41,7 @@ import org.galio.bussantiago.common.moveToLatLng
 import org.galio.bussantiago.common.showKeyboard
 import org.galio.bussantiago.core.model.BusStopSearch
 import org.galio.bussantiago.core.model.Coordinates
+import org.galio.bussantiago.core.model.Place
 import org.galio.bussantiago.databinding.SearchFragmentBinding
 import org.galio.bussantiago.navigation.Navigator
 import org.koin.android.ext.android.inject
@@ -62,6 +63,7 @@ class SearchFragment : Fragment() {
   private lateinit var requestPermissionLauncher: ActivityResultLauncher<Array<String>>
   private lateinit var fusedLocationClient: FusedLocationProviderClient
 
+  private val placeMarkers = PlaceMarkers()
   private val busStopMarkers = mutableMapOf<Int, Marker>()
   private var selectedMarker: Marker? = null
 
@@ -106,7 +108,9 @@ class SearchFragment : Fragment() {
 
     mapView = view.findViewById(R.id.mapView)
     mapView?.onCreate(savedInstanceState)
-    mapView?.getMapAsync { setUpMap(it) }
+    mapView?.getMapAsync { map ->
+      if (_binding?.root === view) setUpMap(map)
+    }
 
     return view
   }
@@ -118,6 +122,7 @@ class SearchFragment : Fragment() {
 
     setUpMenu()
     setUpSuggestions()
+    setUpPlaces()
 
     viewModel.searchEvent.observe(viewLifecycleOwner) { event ->
       when (event) {
@@ -127,6 +132,10 @@ class SearchFragment : Fragment() {
         }
         SearchEvent.NearbyError ->
           Toast.makeText(requireContext(), R.string.nearby_error, Toast.LENGTH_SHORT).show()
+        SearchEvent.PlacesError ->
+          Toast.makeText(requireContext(), R.string.places_error, Toast.LENGTH_SHORT).show()
+        SearchEvent.NoPlaces ->
+          Toast.makeText(requireContext(), R.string.no_places, Toast.LENGTH_SHORT).show()
         SearchEvent.HistoryError ->
           Toast.makeText(requireContext(), R.string.search_history_error, Toast.LENGTH_SHORT).show()
         is SearchEvent.ShowMapInfoWindow -> showMapInfoWindow(event.busStopSearch)
@@ -161,8 +170,22 @@ class SearchFragment : Fragment() {
     viewModel.init()
   }
 
+  private fun setUpPlaces() {
+    binding.placesToggle.setOnClickListener {
+      dismissSearch()
+      viewModel.onPlacesToggled(binding.placesToggle.isChecked)
+    }
+    viewModel.placeLayer.observe(viewLifecycleOwner) { state ->
+      binding.placesToggle.isChecked = state.enabled
+      val loading = state.enabled && state.places.isEmpty()
+      binding.placesToggle.setText(if (loading) R.string.loading_places else R.string.places)
+      googleMap?.let { placeMarkers.show(requireContext(), it, state.places) }
+    }
+  }
+
   private fun setUpMap(map: GoogleMap) {
     googleMap = map
+    placeMarkers.show(requireContext(), map, viewModel.placeLayer.value?.places.orEmpty())
     googleMap?.run {
       disableMapButtons()
       // We set the camera first in the default location
@@ -170,10 +193,12 @@ class SearchFragment : Fragment() {
       setOnMapClickListener { dismissSearch() }
       setOnMarkerClickListener { marker ->
         dismissSearch()
-        val busStop = marker.tag as? BusStopSearch
-        if (busStop != null) {
-          selectMarker(marker)
-          viewModel.onMarkerClicked(busStop)
+        when (val item = marker.tag) {
+          is Place -> PlaceDialogFragment.newInstance(item).show(childFragmentManager, "place")
+          is BusStopSearch -> {
+            selectMarker(marker)
+            viewModel.onMarkerClicked(item)
+          }
         }
         true // Return true to consume the click and prevent default InfoWindow
       }
@@ -250,6 +275,7 @@ class SearchFragment : Fragment() {
     input.setOnFocusChangeListener { _, _ -> update() }
     input.doAfterTextChanged { update() }
     viewModel.suggestions.observe(viewLifecycleOwner) { rows ->
+      binding.placesToggle.isVisible = rows.isEmpty()
       binding.myLocationFAB.isVisible = rows.isEmpty() && googleMap?.isMyLocationEnabled == true
       binding.searchSuggestionsRecyclerView.run {
         val scrollState = if (isVisible) layoutManager?.onSaveInstanceState() else null
@@ -383,6 +409,8 @@ class SearchFragment : Fragment() {
     hideKeyboard()
     viewModel.onEmptySearchChanged(false)
     super.onDestroyView()
+    placeMarkers.clear()
+    googleMap = null
     mapView?.onDestroy()
     _binding = null
   }

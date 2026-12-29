@@ -8,12 +8,14 @@ import org.galio.bussantiago.common.mapper.BusStopUiMapper
 import org.galio.bussantiago.common.model.BusStopUiModel
 import org.galio.bussantiago.core.GetBusStopFavorites
 import org.galio.bussantiago.core.GetNearbyStops
+import org.galio.bussantiago.core.Places
 import org.galio.bussantiago.core.SearchAllBusStops
 import org.galio.bussantiago.core.StopSearchHistory
 import org.galio.bussantiago.core.model.BusStopFavorite
 import org.galio.bussantiago.core.model.BusStopSearch
 import org.galio.bussantiago.core.model.Coordinates
 import org.galio.bussantiago.core.model.NearbyStop
+import org.galio.bussantiago.core.model.Place
 import org.galio.bussantiago.framework.analytics.AnalyticsEvents
 import org.galio.bussantiago.framework.analytics.AnalyticsParams
 import org.galio.bussantiago.framework.analytics.AnalyticsTracker
@@ -42,6 +44,7 @@ class SearchViewModelTest {
   private val favorites = mock<GetBusStopFavorites>()
   private val history = mock<StopSearchHistory>()
   private val nearby = mock<GetNearbyStops>()
+  private val places = mock<Places>()
   private val analyticsTracker = mock<AnalyticsTracker>()
   private val busStopUiMapper = mock<BusStopUiMapper>()
   private val busStopsObserver = mock<Observer<Resource<List<BusStopSearch>>>>()
@@ -49,7 +52,7 @@ class SearchViewModelTest {
   private val navEventObserver = mock<Observer<NavScreen>>()
 
   private val searchViewModel = SearchViewModel(
-    executor, searchAllBusStops, analyticsTracker, busStopUiMapper, favorites, history, nearby
+    executor, searchAllBusStops, analyticsTracker, busStopUiMapper, favorites, history, nearby, places
   )
 
   @Before
@@ -324,6 +327,47 @@ class SearchViewModelTest {
 
     verify(searchEventObserver).onChanged(SearchEvent.NearbyError)
     assertEquals(SearchSuggestion.Stop(stops.first()), searchViewModel.suggestions.value?.last())
+  }
+
+  @Test
+  fun `places are disabled until requested and can be hidden independently`() {
+    val place = Place(1, "Museo", "Praza", null, Coordinates(0.0, 0.0))
+    whenever(places.getAll()).thenSuccess(listOf(place))
+    assertEquals(PlaceLayerState(), searchViewModel.placeLayer.value)
+
+    searchViewModel.onPlacesToggled(true)
+    assertEquals(PlaceLayerState(true, listOf(place)), searchViewModel.placeLayer.value)
+    searchViewModel.onPlacesToggled(false)
+
+    assertEquals(PlaceLayerState(), searchViewModel.placeLayer.value)
+    verify(places).getAll()
+    verifyNoInteractions(nearby)
+  }
+
+  @Test
+  fun `a failed place lookup and an empty list reset the switch with different messages`() {
+    whenever(places.getAll()).thenFailure(Exception())
+    searchViewModel.onPlacesToggled(true)
+    assertEquals(PlaceLayerState(), searchViewModel.placeLayer.value)
+    verify(searchEventObserver).onChanged(SearchEvent.PlacesError)
+
+    whenever(places.getAll()).thenSuccess(emptyList())
+    searchViewModel.onPlacesToggled(true)
+    assertEquals(PlaceLayerState(), searchViewModel.placeLayer.value)
+    verify(searchEventObserver).onChanged(SearchEvent.NoPlaces)
+  }
+
+  @Test
+  fun `a place response cannot put markers back after the layer is hidden`() {
+    val place = Place(1, "Museo", "Praza", null, Coordinates(0.0, 0.0))
+    whenever(places.getAll()).thenSuccess(listOf(place))
+    searchViewModel.placeLayer.observeForever {
+      if (it.enabled && it.places.isEmpty()) searchViewModel.onPlacesToggled(false)
+    }
+
+    searchViewModel.onPlacesToggled(true)
+
+    assertEquals(PlaceLayerState(), searchViewModel.placeLayer.value)
   }
 
   private fun stop(code: String) =

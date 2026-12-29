@@ -1,6 +1,7 @@
 package org.galio.bussantiago.di
 
 import org.galio.bussantiago.common.mapper.BusStopUiMapper
+import org.galio.bussantiago.features.search.PlaceCardViewModel
 import org.galio.bussantiago.features.search.SearchUtils
 import org.galio.bussantiago.features.search.SearchViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
@@ -11,6 +12,7 @@ val searchModule = module {
   factory { SearchUtils() }
   factory { BusStopUiMapper() }
 
+  viewModel { PlaceCardViewModel(executor = get(), places = get(), getNearbyStops = get()) }
   viewModel {
     SearchViewModel(
       executor = get(),
@@ -19,7 +21,8 @@ val searchModule = module {
       busStopUiMapper = get(),
       getBusStopFavorites = get(),
       history = get(),
-      getNearbyStops = get()
+      getNearbyStops = get(),
+      places = get()
     )
   }
 }

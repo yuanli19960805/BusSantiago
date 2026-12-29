@@ -1,0 +1,9 @@
+[
+  {
+    "id": 1,
+    "nombre": "Mercado de muestra",
+    "direccion": "Praza de exemplo, s/n",
+    "imagen": null,
+    "coordenadas": { "latitud": 42.8775, "longitud": -8.5443 }
+  }
+]

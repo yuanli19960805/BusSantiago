@@ -9,16 +9,23 @@ import org.galio.bussantiago.common.SingleLiveEvent
 import org.galio.bussantiago.common.mapper.BusStopUiMapper
 import org.galio.bussantiago.core.GetBusStopFavorites
 import org.galio.bussantiago.core.GetNearbyStops
+import org.galio.bussantiago.core.Places
 import org.galio.bussantiago.core.SearchAllBusStops
 import org.galio.bussantiago.core.StopSearchHistory
 import org.galio.bussantiago.core.model.BusStopSearch
 import org.galio.bussantiago.core.model.Coordinates
+import org.galio.bussantiago.core.model.Place
 import org.galio.bussantiago.executor.UseCaseExecutor
 import org.galio.bussantiago.framework.analytics.AnalyticsEvents
 import org.galio.bussantiago.framework.analytics.AnalyticsParams
 import org.galio.bussantiago.framework.analytics.AnalyticsTracker
 import org.galio.bussantiago.framework.analytics.Screens
 import org.galio.bussantiago.navigation.NavScreen
+
+internal data class PlaceLayerState(
+  val enabled: Boolean = false,
+  val places: List<Place> = emptyList()
+)
 
 class SearchViewModel(
   private val executor: UseCaseExecutor,
@@ -27,9 +34,13 @@ class SearchViewModel(
   private val busStopUiMapper: BusStopUiMapper,
   private val getBusStopFavorites: GetBusStopFavorites,
   private val history: StopSearchHistory,
-  private val getNearbyStops: GetNearbyStops
+  private val getNearbyStops: GetNearbyStops,
+  private val places: Places
 ) : BaseViewModel(executor) {
 
+  private val _placeLayer = MutableLiveData(PlaceLayerState())
+  internal val placeLayer: LiveData<PlaceLayerState> get() = _placeLayer
+  private var placeRequest = 0
   private val _searchEvent = SingleLiveEvent<SearchEvent>()
   private val _busStops = MutableLiveData<Resource<List<BusStopSearch>>>()
   private val _suggestions = MutableLiveData<List<SearchSuggestion>>()
@@ -67,6 +78,27 @@ class SearchViewModel(
       },
       onError = {
         _busStops.value = Resource.error(it)
+      }
+    )
+  }
+
+  internal fun onPlacesToggled(show: Boolean) {
+    val request = ++placeRequest
+    _placeLayer.value = PlaceLayerState(enabled = show)
+    if (!show) return
+    executor(
+      useCase = { places.getAll() },
+      onSuccess = { items ->
+        if (request == placeRequest) {
+          _placeLayer.value = PlaceLayerState(enabled = items.isNotEmpty(), places = items)
+          if (items.isEmpty()) _searchEvent.value = SearchEvent.NoPlaces
+        }
+      },
+      onError = {
+        if (request == placeRequest) {
+          _placeLayer.value = PlaceLayerState()
+          _searchEvent.value = SearchEvent.PlacesError
+        }
       }
     )
   }

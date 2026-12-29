@@ -63,6 +63,20 @@
       android:visibility="gone"
       app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
+    <androidx.appcompat.widget.SwitchCompat
+      android:id="@+id/placesToggle"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="end"
+      android:layout_marginTop="@dimen/small_margin"
+      android:background="@drawable/bg_all_corners"
+      android:minHeight="48dp"
+      android:paddingHorizontal="@dimen/default_padding"
+      android:saveEnabled="false"
+      android:text="@string/places"
+      android:textColor="?android:attr/textColorPrimary"
+      app:switchPadding="@dimen/small_padding" />
+
   </LinearLayout>
 
   <com.google.android.material.floatingactionbutton.FloatingActionButton
